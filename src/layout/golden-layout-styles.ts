@@ -307,7 +307,7 @@ export const GOLDEN_LAYOUT_CSS = `
   background: transparent;
 }
 .lm_content {
-  background: var(--gve-bg-color, #fafafa);
+  background: var(--gve-bg-color, var(--_gve-surface-2));
   border: none;
 }
 .lm_dragProxy .lm_content {
@@ -315,32 +315,32 @@ export const GOLDEN_LAYOUT_CSS = `
 }
 .lm_dropTargetIndicator {
   box-shadow: inset 0 0 30px rgba(0,0,0,0.3);
-  outline: 1px dashed var(--gve-border-color, #ccc);
+  outline: 1px dashed var(--gve-border-color, var(--_gve-border-strong));
 }
 .lm_dropTargetIndicator .lm_inner {
   background: #000;
   opacity: 0.08;
 }
 .lm_splitter {
-  background: var(--gve-border-color, #ccc);
+  background: var(--gve-border-color, var(--_gve-border-strong));
   opacity: 0.4;
   transition: opacity 200ms ease;
 }
 .lm_splitter:hover,
 .lm_splitter.lm_dragging {
-  background: var(--gve-border-color, #aaa);
+  background: var(--gve-border-color, var(--_gve-border-hover));
   opacity: 1;
 }
 .lm_header {
   height: 26px;
-  background: var(--gve-toolbar-bg, #f5f5f5);
-  border-bottom: 1px solid var(--gve-border-color, #ddd);
+  background: var(--gve-toolbar-bg, var(--_gve-surface-3));
+  border-bottom: 1px solid var(--gve-border-color, var(--_gve-border));
 }
 .lm_header .lm_tab {
   font-family: Arial, sans-serif;
   font-size: 12px;
   font-weight: 600;
-  color: var(--gve-text-secondary, #777);
+  color: var(--gve-text-secondary, var(--_gve-text-2));
   background: transparent;
   margin-right: 2px;
   padding: 5px 10px 4px;
@@ -351,16 +351,16 @@ export const GOLDEN_LAYOUT_CSS = `
   padding-top: 1px;
 }
 .lm_header .lm_tab.lm_active {
-  background: var(--gve-bg-color, #fff);
-  color: var(--gve-text-color, #333);
-  border-bottom: 2px solid var(--gve-primary-color, #007bff);
+  background: var(--gve-bg-color, var(--_gve-surface));
+  color: var(--gve-text-color, var(--_gve-text));
+  border-bottom: 2px solid var(--gve-primary-color, var(--_gve-primary));
   padding-bottom: 3px;
 }
 .lm_header .lm_tab:hover {
-  color: var(--gve-text-color, #333);
+  color: var(--gve-text-color, var(--_gve-text));
 }
 .lm_header .lm_controls .lm_tabdropdown:before {
-  color: var(--gve-text-color, #333);
+  color: var(--gve-text-color, var(--_gve-text));
 }
 .lm_transition_indicator {
   background: #000;

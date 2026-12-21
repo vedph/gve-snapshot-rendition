@@ -629,6 +629,24 @@ For the settings, see [settings.ts](../src/settings/settings.ts).
 
 Wherever possible the web component uses standard _CSS variables_ (all prefixed with `--gve-`) instead of literal values to support theming.
 
+**Light and dark themes**: the component follows the `color-scheme` it inherits from the host page, i.e. the light or dark theme of the consumer app (e.g. Angular Material M3 themes set `color-scheme: dark` for dark mode). Its default colors are defined via CSS `light-dark()`, so they switch as soon as the page's color scheme changes, without re-rendering. When the page sets no color scheme, the light colors are used. To force a scheme for the component only, set it on its element, e.g. `gve-snapshot-rendition { color-scheme: dark; }`.
+
+Any `--gve-*` color variable, when set, overrides the default in both schemes: so to customize a color for each scheme, set it with `light-dark()` too, e.g. `gve-snapshot-rendition { --gve-toolbar-bg: light-dark(#eee, #222); }`. The main variables are:
+
+| variable | use |
+| --- | --- |
+| `--gve-text-color`, `--gve-text-secondary-color`, `--gve-placeholder-color` | text colors (the text color is also inherited by icons) |
+| `--gve-toolbar-bg`, `--gve-button-bg`, `--gve-button-hover-bg`, `--gve-button-active-bg`, `--gve-border-color` | toolbar and buttons |
+| `--gve-primary-color`, `--gve-primary-dark`, `--gve-on-primary-color` | accent color, its hover, and the text on it |
+| `--gve-text-pane-bg`, `--gve-versions-list-bg`, `--gve-details-bg`, and their `-header-bg` variants | panes |
+| `--gve-canvas-bg` | the text rendition canvas (default: `--gve-bg-color`, or `#fafafa`) |
+| `--gve-glyph-bg` | the glyph preview in the details (default: the canvas color) |
+| `--gve-version-color` | set by the component on each version link, with its version color |
+| `--gve-version-link-text`, `--gve-version-link-disabled-text` | the text of version links, on their version color |
+| `--gve-diff-insert-bg`, `--gve-diff-insert-text`, `--gve-diff-delete-bg`, `--gve-diff-delete-text` | text diff |
+
+The **text rendition canvas** is a special case: it represents the page of the text, whose colors (text, hints) come from the rendition settings, black text by default. So it stays light in both schemes, unless `--gve-canvas-bg` (or `--gve-bg-color`) is set: when using a dark canvas, set the colors in the rendition settings accordingly. The same holds for the version colors, which are always light (pastel): the text of version links is always dark.
+
 The component UI contains these areas:
 
 - the **toolbar** area. This contains navigation and other commands.

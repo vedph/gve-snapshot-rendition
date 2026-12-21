@@ -2125,6 +2125,42 @@ export class GveSnapshotRendition extends HTMLElement {
     return `
       ${GOLDEN_LAYOUT_CSS}
 
+      /* Theme tokens. Colors follow the color-scheme inherited from the
+         host page (e.g. "color-scheme: dark" set by the app's dark theme)
+         via light-dark(); each public --gve-* variable still overrides
+         the token it falls back to. The text rendition canvas is a "page"
+         whose colors come from the rendition settings (black text by
+         default): it stays light unless --gve-canvas-bg is set. */
+      :host {
+        --_gve-text: light-dark(#333, #e3e3e3);
+        --_gve-text-2: light-dark(#666, #b4b4b4);
+        --_gve-placeholder: light-dark(#767676, #8f8f8f);
+        --_gve-surface: light-dark(#fff, #1e1e1e);
+        --_gve-surface-2: light-dark(#fafafa, #232323);
+        --_gve-surface-3: light-dark(#f5f5f5, #2b2b2b);
+        --_gve-hover: light-dark(#f0f0f0, #363636);
+        --_gve-pressed: light-dark(#ddd, #444);
+        --_gve-border: light-dark(#ddd, #444);
+        --_gve-border-strong: light-dark(#ccc, #555);
+        --_gve-border-hover: light-dark(#999, #888);
+        --_gve-primary: light-dark(#007bff, #6ea8fe);
+        --_gve-primary-dark: light-dark(#0056b3, #9ec5fe);
+        --_gve-primary-light: light-dark(#e7f3ff, #1b2c42);
+        --_gve-on-primary: light-dark(#fff, #0b1b33);
+        --_gve-hilite-ring: light-dark(rgba(0, 123, 255, 0.5), rgba(110, 168, 254, 0.5));
+        --_gve-link: light-dark(#0066cc, #79b8ff);
+        --_gve-badge-bg: light-dark(#e9ecef, #34383c);
+        --_gve-diff-insert-bg: light-dark(#d4edda, #1e3a26);
+        --_gve-diff-insert-text: light-dark(#155724, #a3e4b3);
+        --_gve-diff-delete-bg: light-dark(#f8d7da, #47202a);
+        --_gve-diff-delete-text: light-dark(#721c24, #f4b6bd);
+        --_gve-operation-section: light-dark(#fff9e6, #383220);
+        --_gve-version-section: light-dark(#e6f7ff, #19313f);
+        --_gve-canvas: var(--gve-canvas-bg, var(--gve-bg-color, #fafafa));
+        /* inherited by all the content, including icons (currentColor) */
+        color: var(--gve-text-color, var(--_gve-text));
+      }
+
       :host {
         display: block;
         width: 100%;
@@ -2160,7 +2196,7 @@ export class GveSnapshotRendition extends HTMLElement {
         right: 0;
         height: 6px;
         cursor: ns-resize;
-        background: var(--gve-border-color, #ccc);
+        background: var(--gve-border-color, var(--_gve-border-strong));
         opacity: 0.4;
         transition: opacity 200ms ease;
         z-index: 100;
@@ -2202,8 +2238,8 @@ export class GveSnapshotRendition extends HTMLElement {
         justify-content: flex-start;
         gap: 1rem;
         padding: 0.5rem 1rem;
-        background: var(--gve-toolbar-bg, #f5f5f5);
-        border-bottom: 1px solid var(--gve-border-color, #ddd);
+        background: var(--gve-toolbar-bg, var(--_gve-surface-3));
+        border-bottom: 1px solid var(--gve-border-color, var(--_gve-border));
         flex-shrink: 0;
         flex-wrap: wrap;
         min-height: 60px;
@@ -2222,9 +2258,10 @@ export class GveSnapshotRendition extends HTMLElement {
 
       .toolbar-btn {
         padding: 0.5rem 1rem;
-        border: 1px solid #ccc;
+        border: 1px solid var(--gve-border-color, var(--_gve-border-strong));
         border-radius: 4px;
-        background: white;
+        background: var(--gve-button-bg, var(--_gve-surface));
+        color: var(--gve-text-color, var(--_gve-text));
         cursor: pointer;
         font-size: 14px;
         font-family: inherit;
@@ -2232,24 +2269,24 @@ export class GveSnapshotRendition extends HTMLElement {
       }
 
       .toolbar-btn:hover:not(:disabled) {
-        background: #e9e9e9;
-        border-color: #999;
+        background: var(--gve-button-hover-bg, var(--_gve-hover));
+        border-color: var(--gve-border-color, var(--_gve-border-hover));
       }
 
       .toolbar-btn:active:not(:disabled) {
-        background: #ddd;
+        background: var(--gve-button-active-bg, var(--_gve-pressed));
       }
 
       .toolbar-btn:disabled {
         opacity: 0.5;
         cursor: not-allowed;
-        background: #f5f5f5;
+        background: var(--gve-toolbar-bg, var(--_gve-surface-3));
       }
 
       .toolbar-log-display {
         padding: 0.5rem 1rem;
         font-size: 13px;
-        color: var(--gve-text-color, #333);
+        color: var(--gve-text-color, var(--_gve-text));
         font-style: italic;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -2268,8 +2305,9 @@ export class GveSnapshotRendition extends HTMLElement {
         font-size: 16px;
         font-weight: bold;
         padding: 0.5rem 1rem;
-        background: white;
-        border: 1px solid #ccc;
+        background: var(--gve-button-bg, var(--_gve-surface));
+        color: var(--gve-text-color, var(--_gve-text));
+        border: 1px solid var(--gve-border-color, var(--_gve-border-strong));
         border-radius: 4px;
         min-width: 60px;
         text-align: center;
@@ -2278,8 +2316,8 @@ export class GveSnapshotRendition extends HTMLElement {
       .gve-text-rendition {
         width: 100%;
         height: 100%;
-        background: var(--gve-bg-color, #fafafa);
-        border: 1px solid var(--gve-border-color, #ddd);
+        background: var(--_gve-canvas);
+        border: 1px solid var(--gve-border-color, var(--_gve-border));
         overflow: hidden;
       }
 
@@ -2297,10 +2335,10 @@ export class GveSnapshotRendition extends HTMLElement {
         height: 100%;
         display: flex;
         flex-direction: column;
-        background: var(--gve-text-pane-bg, #fff);
+        background: var(--gve-text-pane-bg, var(--_gve-surface));
         min-height: 0;
         overflow: hidden;
-        border-right: 1px solid var(--gve-border-color, #ddd);
+        border-right: 1px solid var(--gve-border-color, var(--_gve-border));
       }
 
       .version-text-area.collapsed {
@@ -2322,14 +2360,14 @@ export class GveSnapshotRendition extends HTMLElement {
         justify-content: space-between;
         align-items: center;
         padding: 0.5rem 1rem;
-        background: var(--gve-text-pane-header-bg, #f9f9f9);
-        border-bottom: 1px solid var(--gve-border-color, #ddd);
+        background: var(--gve-text-pane-header-bg, var(--_gve-surface-2));
+        border-bottom: 1px solid var(--gve-border-color, var(--_gve-border));
       }
 
       .version-text-title {
         font-weight: bold;
         font-size: 14px;
-        color: var(--gve-text-color, #333);
+        color: var(--gve-text-color, var(--_gve-text));
       }
 
       .version-text-toolbar {
@@ -2355,7 +2393,7 @@ export class GveSnapshotRendition extends HTMLElement {
         font-family: var(--gve-text-pane-font-family, monospace);
         font-size: var(--gve-text-pane-font-size, 14px);
         line-height: 1.5;
-        color: var(--gve-text-color, #333);
+        color: var(--gve-text-color, var(--_gve-text));
         background: transparent;
         white-space: pre-wrap;
         box-sizing: border-box;
@@ -2368,7 +2406,7 @@ export class GveSnapshotRendition extends HTMLElement {
       }
 
       .version-text::placeholder {
-        color: var(--gve-placeholder-color, #999);
+        color: var(--gve-placeholder-color, var(--_gve-placeholder));
         font-style: italic;
       }
 
@@ -2389,7 +2427,7 @@ export class GveSnapshotRendition extends HTMLElement {
       }
 
       .text-panel:not(:last-child) {
-        border-bottom: 1px solid var(--gve-border-color, #ddd);
+        border-bottom: 1px solid var(--gve-border-color, var(--_gve-border));
       }
 
       /* Default heights for panels */
@@ -2422,26 +2460,26 @@ export class GveSnapshotRendition extends HTMLElement {
       }
 
       .panel-resize-handle:hover {
-        background-color: var(--gve-primary-color, #007bff);
+        background-color: var(--gve-primary-color, var(--_gve-primary));
         opacity: 0.3;
       }
 
       .text-panel-label {
         padding: 0.4rem 1rem;
-        background: var(--gve-text-panel-label-bg, #f5f5f5);
+        background: var(--gve-text-panel-label-bg, var(--_gve-surface-3));
         font-size: 12px;
         font-weight: 600;
-        color: var(--gve-text-color, #333);
-        border-bottom: 1px solid var(--gve-border-color, #e0e0e0);
+        color: var(--gve-text-color, var(--_gve-text));
+        border-bottom: 1px solid var(--gve-border-color, var(--_gve-border));
       }
 
       .text-panel-b .text-panel-label {
-        color: var(--gve-text-secondary-color, #666);
+        color: var(--gve-text-secondary-color, var(--_gve-text-2));
       }
 
       .text-panel-b .version-text-secondary {
-        color: var(--gve-text-secondary-color, #666);
-        background: var(--gve-text-pane-secondary-bg, #fafafa);
+        color: var(--gve-text-secondary-color, var(--_gve-text-2));
+        background: var(--gve-text-pane-secondary-bg, var(--_gve-surface-2));
       }
 
       .diff-content {
@@ -2452,48 +2490,48 @@ export class GveSnapshotRendition extends HTMLElement {
         font-size: var(--gve-text-pane-font-size, 14px);
         line-height: 1.5;
         white-space: pre-wrap;
-        background: var(--gve-text-pane-bg, #fff);
+        background: var(--gve-text-pane-bg, var(--_gve-surface));
         min-height: 0;
       }
 
       .diff-empty {
-        color: var(--gve-placeholder-color, #999);
+        color: var(--gve-placeholder-color, var(--_gve-placeholder));
         font-style: italic;
       }
 
       .diff-insert {
-        background-color: var(--gve-diff-insert-bg, #d4edda);
-        color: var(--gve-diff-insert-text, #155724);
+        background-color: var(--gve-diff-insert-bg, var(--_gve-diff-insert-bg));
+        color: var(--gve-diff-insert-text, var(--_gve-diff-insert-text));
       }
 
       .diff-delete {
-        background-color: var(--gve-diff-delete-bg, #f8d7da);
-        color: var(--gve-diff-delete-text, #721c24);
+        background-color: var(--gve-diff-delete-bg, var(--_gve-diff-delete-bg));
+        color: var(--gve-diff-delete-text, var(--_gve-diff-delete-text));
         text-decoration: line-through;
       }
 
       .diff-equal {
-        color: var(--gve-text-color, #333);
+        color: var(--gve-text-color, var(--_gve-text));
       }
 
       /* Pin button active state */
       .toolbar-btn.active {
-        background: var(--gve-primary-color, #007bff);
-        color: white;
-        border-color: var(--gve-primary-color, #007bff);
+        background: var(--gve-primary-color, var(--_gve-primary));
+        color: var(--gve-on-primary-color, var(--_gve-on-primary));
+        border-color: var(--gve-primary-color, var(--_gve-primary));
       }
 
       .toolbar-btn.active:hover:not(:disabled) {
-        background: var(--gve-primary-dark, #0056b3);
-        border-color: var(--gve-primary-dark, #0056b3);
+        background: var(--gve-primary-dark, var(--_gve-primary-dark));
+        border-color: var(--gve-primary-dark, var(--_gve-primary-dark));
       }
 
       /* Versions List Area — fills GL component pane */
       .versions-list-area {
         display: flex;
         flex-direction: column;
-        background: var(--gve-versions-list-bg, #fff);
-        border-right: 1px solid var(--gve-border-color, #ddd);
+        background: var(--gve-versions-list-bg, var(--_gve-surface));
+        border-right: 1px solid var(--gve-border-color, var(--_gve-border));
         width: 100%;
         height: 100%;
       }
@@ -2511,15 +2549,15 @@ export class GveSnapshotRendition extends HTMLElement {
         justify-content: space-between;
         align-items: center;
         padding: 0.5rem 1rem;
-        background: var(--gve-versions-list-header-bg, #f5f5f5);
-        border-bottom: 1px solid var(--gve-border-color, #ddd);
+        background: var(--gve-versions-list-header-bg, var(--_gve-surface-3));
+        border-bottom: 1px solid var(--gve-border-color, var(--_gve-border));
         flex-shrink: 0;
       }
 
       .versions-list-title {
         font-weight: bold;
         font-size: 14px;
-        color: var(--gve-text-color, #333);
+        color: var(--gve-text-color, var(--_gve-text));
       }
 
       .versions-list-toolbar {
@@ -2566,26 +2604,26 @@ export class GveSnapshotRendition extends HTMLElement {
 
       .version-item.active .version-link {
         font-weight: bold;
-        border: 2px solid var(--gve-primary-color, #007bff);
+        border: 2px solid var(--gve-primary-color, var(--_gve-primary));
       }
 
       .version-item.hilited .version-link {
-        box-shadow: 0 0 0 2px var(--gve-hilite-ring, rgba(0, 123, 255, 0.5));
+        box-shadow: 0 0 0 2px var(--gve-hilite-ring, var(--_gve-hilite-ring));
       }
 
       .version-nav-btn {
-        background: var(--gve-button-bg, #fff);
-        border: 1px solid var(--gve-border-color, #ddd);
+        background: var(--gve-button-bg, var(--_gve-surface));
+        border: 1px solid var(--gve-border-color, var(--_gve-border));
         border-radius: 3px;
         padding: 0.2rem 0.4rem;
         font-size: 12px;
         cursor: pointer;
-        color: var(--gve-text-color, #333);
+        color: var(--gve-text-color, var(--_gve-text));
         min-width: 24px;
       }
 
       .version-nav-btn:hover:not(:disabled) {
-        background: var(--gve-button-hover-bg, #f5f5f5);
+        background: var(--gve-button-hover-bg, var(--_gve-hover));
       }
 
       .version-nav-btn:disabled {
@@ -2598,31 +2636,40 @@ export class GveSnapshotRendition extends HTMLElement {
         padding: 0.4rem 0.6rem;
         border-radius: 4px;
         text-decoration: none;
-        color: var(--gve-text-color, #333);
+        /* their background is always a (light) version color */
+        background-color: var(--gve-version-color, transparent);
+        color: var(--gve-version-link-text, #222);
         font-size: 13px;
         border: 1px solid transparent;
         transition: all 0.2s;
       }
 
       .version-link:not(.disabled):hover {
-        border-color: var(--gve-border-color, #ddd);
+        border-color: var(--gve-border-color, var(--_gve-border));
         text-decoration: underline;
       }
 
+      /* faded by mixing with the surface rather than by opacity, which
+         would blend text and background with a dark page */
       .version-link.disabled {
         cursor: default;
-        opacity: 0.6;
+        background-color: color-mix(
+          in srgb,
+          var(--gve-version-color, transparent) 55%,
+          var(--_gve-surface)
+        );
+        color: var(--gve-version-link-disabled-text, light-dark(#666, #111));
       }
 
       .version-group-badge {
         display: inline-block;
         padding: 0.1rem 0.4rem;
-        background: var(--gve-badge-bg, #e9ecef);
-        border: 1px solid var(--gve-border-color, #ddd);
+        background: var(--gve-badge-bg, var(--_gve-badge-bg));
+        border: 1px solid var(--gve-border-color, var(--_gve-border));
         border-radius: 3px;
         font-size: 11px;
         font-weight: normal;
-        color: var(--gve-badge-text, #666);
+        color: var(--gve-badge-text, var(--_gve-text-2));
       }
 
       /* Details Area — fills GL component pane */
@@ -2631,7 +2678,7 @@ export class GveSnapshotRendition extends HTMLElement {
         height: 100%;
         display: flex;
         flex-direction: column;
-        background: var(--gve-details-bg, #fff);
+        background: var(--gve-details-bg, var(--_gve-surface));
         min-height: 0;
         overflow: hidden;
       }
@@ -2659,14 +2706,14 @@ export class GveSnapshotRendition extends HTMLElement {
         justify-content: space-between;
         align-items: center;
         padding: 0.5rem 1rem;
-        background: var(--gve-details-header-bg, #f5f5f5);
-        border-bottom: 1px solid var(--gve-border-color, #ddd);
+        background: var(--gve-details-header-bg, var(--_gve-surface-3));
+        border-bottom: 1px solid var(--gve-border-color, var(--_gve-border));
       }
 
       .details-title {
         font-weight: bold;
         font-size: 14px;
-        color: var(--gve-text-color, #333);
+        color: var(--gve-text-color, var(--_gve-text));
       }
 
       .details-toolbar {
@@ -2680,7 +2727,7 @@ export class GveSnapshotRendition extends HTMLElement {
         align-items: center;
         gap: 0.3rem;
         font-size: 12px;
-        color: var(--gve-text-color, #333);
+        color: var(--gve-text-color, var(--_gve-text));
         cursor: pointer;
       }
 
@@ -2699,30 +2746,30 @@ export class GveSnapshotRendition extends HTMLElement {
       .details-fieldset {
         margin: 0.5rem 0;
         padding: 0.5rem;
-        border: 1px solid var(--gve-border-color, #ddd);
+        border: 1px solid var(--gve-border-color, var(--_gve-border));
         border-radius: 4px;
-        background: var(--gve-details-section-bg, #fafafa);
+        background: var(--gve-details-section-bg, var(--_gve-surface-2));
       }
 
       .details-fieldset legend {
         font-weight: bold;
         font-size: 12px;
-        color: var(--gve-text-color, #333);
+        color: var(--gve-text-color, var(--_gve-text));
         padding: 0 0.3rem;
       }
 
       .operation-fieldset {
-        background: var(--gve-operation-section-bg, #fff9e6);
+        background: var(--gve-operation-section-bg, var(--_gve-operation-section));
       }
 
       .version-fieldset {
-        background: var(--gve-version-section-bg, #e6f7ff);
+        background: var(--gve-version-section-bg, var(--_gve-version-section));
       }
 
       .operation-summary {
         padding: 0.3rem 0;
         font-size: 13px;
-        color: var(--gve-text-color, #333);
+        color: var(--gve-text-color, var(--_gve-text));
         font-family: monospace;
         word-wrap: break-word;
       }
@@ -2741,24 +2788,24 @@ export class GveSnapshotRendition extends HTMLElement {
       .feature-item {
         font-size: 11px;
         padding: 0.2rem 0.3rem;
-        background: var(--gve-feature-bg, #fff);
+        background: var(--gve-feature-bg, var(--_gve-surface));
         border-radius: 2px;
-        border: 1px solid var(--gve-feature-border, #e0e0e0);
+        border: 1px solid var(--gve-feature-border, var(--_gve-border));
       }
 
       .feature-name {
         font-weight: bold;
-        color: var(--gve-feature-name-color, #0066cc);
+        color: var(--gve-feature-name-color, var(--_gve-link));
       }
 
       .feature-value {
-        color: var(--gve-feature-value-color, #333);
+        color: var(--gve-feature-value-color, var(--_gve-text));
         font-family: monospace;
       }
 
       .no-features {
         font-size: 11px;
-        color: var(--gve-placeholder-color, #999);
+        color: var(--gve-placeholder-color, var(--_gve-placeholder));
         font-style: italic;
         padding: 0.3rem;
       }
@@ -2776,27 +2823,27 @@ export class GveSnapshotRendition extends HTMLElement {
 
       .pin-btn {
         padding: 0.25rem 0.5rem;
-        background: var(--gve-btn-bg, #fff);
-        border: 1px solid var(--gve-border-color, #ddd);
+        background: var(--gve-btn-bg, var(--_gve-surface));
+        border: 1px solid var(--gve-border-color, var(--_gve-border));
         border-radius: 4px;
         cursor: pointer;
         display: flex;
         align-items: center;
         gap: 0.25rem;
         font-size: 12px;
-        color: var(--gve-text-color, #333);
+        color: var(--gve-text-color, var(--_gve-text));
         transition: all 0.2s ease;
       }
 
       .pin-btn:hover {
-        background: var(--gve-btn-hover-bg, #f0f0f0);
-        border-color: var(--gve-primary, #007bff);
+        background: var(--gve-btn-hover-bg, var(--_gve-hover));
+        border-color: var(--gve-primary, var(--_gve-primary));
       }
 
       .pin-btn.pinned {
-        background: var(--gve-primary-light, #e7f3ff);
-        border-color: var(--gve-primary, #007bff);
-        color: var(--gve-primary, #007bff);
+        background: var(--gve-primary-light, var(--_gve-primary-light));
+        border-color: var(--gve-primary, var(--_gve-primary));
+        color: var(--gve-primary, var(--_gve-primary));
       }
 
       .pin-btn .feather-icon {
@@ -2810,15 +2857,15 @@ export class GveSnapshotRendition extends HTMLElement {
         align-items: flex-start;
         padding: 0.5rem;
         margin-bottom: 0.5rem;
-        background: var(--gve-hovered-element-bg, #f0f0f0);
-        border: 1px solid var(--gve-border-color, #ddd);
+        background: var(--gve-hovered-element-bg, var(--_gve-hover));
+        border: 1px solid var(--gve-border-color, var(--_gve-border));
         border-radius: 4px;
       }
 
       .hovered-glyph-svg {
         flex-shrink: 0;
-        border: 1px solid var(--gve-border-color, #ddd);
-        background: var(--gve-glyph-bg, #fff);
+        border: 1px solid var(--gve-border-color, var(--_gve-border));
+        background: var(--gve-glyph-bg, var(--_gve-canvas));
       }
 
       .hovered-features {
@@ -2829,10 +2876,10 @@ export class GveSnapshotRendition extends HTMLElement {
       .node-id {
         font-weight: bold;
         font-size: 12px;
-        color: var(--gve-primary, #007bff);
+        color: var(--gve-primary, var(--_gve-primary));
         margin-bottom: 0.5rem;
         padding-bottom: 0.5rem;
-        border-bottom: 1px solid var(--gve-border-color, #ddd);
+        border-bottom: 1px solid var(--gve-border-color, var(--_gve-border));
       }
     `;
   }

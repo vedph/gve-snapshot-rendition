@@ -2,6 +2,16 @@
 
 This file format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0]
+
+- 2026-12-21: 🌓 **light and dark themes**: the component UI follows the `color-scheme` inherited from the host page, so it switches with the theme of the consumer app (e.g. Angular Material M3 dark mode) without re-rendering. Before, its colors were always light, while icons and some text inherited the host's text color: in a dark page, toolbar buttons and labels became white on white. Details:
+  - the default colors are defined with CSS `light-dark()` (supported by all current browsers). The public `--gve-*` variables keep their names and still override the defaults in both schemes; set them with `light-dark()` to customize both. See _Component UI_ in `docs/rendition.md`.
+  - colors which were hard-coded now use variables: toolbar buttons and the version label (`--gve-button-bg`, `--gve-button-hover-bg`, new `--gve-button-active-bg`, `--gve-border-color`, `--gve-text-color`), the text on the primary color (new `--gve-on-primary-color`).
+  - the text rendition canvas stays light by default in both schemes, as its colors come from the rendition settings; new `--gve-canvas-bg` to set it (it still falls back to `--gve-bg-color`). The glyph preview in the details follows it.
+  - version links: their version color is now passed as the `--gve-version-color` variable, rather than as an inline background, and their text is always dark (new `--gve-version-link-text`), as version colors are always light. Disabled links are faded by mixing their color with the surface (`color-mix()`), rather than by opacity, which made their text unreadable on a dark page (new `--gve-version-link-disabled-text`).
+  - ♿ the default placeholder color (`#999`, 2.8:1 on white) and secondary text color (`#777`) were below the WCAG AA contrast ratio: they are now `#767676` and `#666`.
+  - consumers: nothing to change. If your app does not set `color-scheme` for its dark theme, the component stays light: set `color-scheme: dark` on the page (or on the component) for dark mode.
+
 ## [2.0.11]
 
 - 2026-07-23: added compressed time mode.

@@ -321,7 +321,8 @@ export class VersionsListArea {
     const link = document.createElement("a");
     link.className = "version-link";
     link.href = "#";
-    link.style.backgroundColor = color;
+    // the stylesheet paints it, fading it when disabled
+    link.style.setProperty("--gve-version-color", color);
 
     // Only enable hilite toggle for versions up to current version
     const canHilite = versionInfo.index <= currentVersionIndex;
