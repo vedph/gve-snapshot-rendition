@@ -26,6 +26,7 @@ import {
   ComponentContainer,
 } from "golden-layout";
 import { GOLDEN_LAYOUT_CSS } from "../layout/golden-layout-styles";
+import { isRenditionShortcutEvent } from "../utils/keyboard-utils";
 
 /**
  * Relative position for elements (hints and additional text) with respect to the RBR.
@@ -1943,15 +1944,20 @@ export class GveSnapshotRendition extends HTMLElement {
    * - Home/End: First/Last version
    * - 0-9: Jump to version 0-9
    * - +/-: Zoom in/out
+   * - Ctrl+0: Reset zoom
+   * They apply only while the focus is inside the component or nowhere in
+   * particular, so that keys pressed in the other components of the page
+   * (e.g. arrows in a text view) are left to them.
    */
   private setupKeyboardShortcuts(): void {
     this._keyboardHandler = (e: KeyboardEvent) => {
-      // Ignore if user is typing in an input field
-      const target = e.target as HTMLElement;
       if (
-        target.tagName === "INPUT" ||
-        target.tagName === "TEXTAREA" ||
-        target.isContentEditable
+        !isRenditionShortcutEvent(
+          e,
+          this,
+          document.body,
+          document.documentElement
+        )
       ) {
         return;
       }

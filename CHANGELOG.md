@@ -2,6 +2,10 @@
 
 This file format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- 2026-12-22: 🐛 **keyboard shortcuts** no longer steal keys from the host page. They were received from the whole document, ignoring only input fields, text areas, and editable content: so, arrows, Home/End, and digits pressed in other components of the page (e.g. moving the selection in a text view or list) also navigated the rendition, and their default action was prevented. Now they apply only while the focus is inside the component, or nowhere in particular (the document body, e.g. after clicking the rendition picture). Also, they ignore keys already handled (default prevented), editable fields inside the component too (including `select`), and key combinations with Alt, or with Ctrl/Cmd except Ctrl+0 (reset zoom): before, e.g. Ctrl+Home or Alt+← were captured. The check is the new pure function `isRenditionShortcutEvent` (`src/utils/keyboard-utils.ts`, covered by tests). Consumers: nothing to change.
+
 ## [2.1.0]
 
 - 2026-12-21: 🌓 **light and dark themes**: the component UI follows the `color-scheme` inherited from the host page, so it switches with the theme of the consumer app (e.g. Angular Material M3 dark mode) without re-rendering. Before, its colors were always light, while icons and some text inherited the host's text color: in a dark page, toolbar buttons and labels became white on white. Details:

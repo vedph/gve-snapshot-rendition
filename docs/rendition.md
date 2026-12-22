@@ -603,6 +603,8 @@ The component API is defined by its input properties (to be bound by consumer co
 - move to first/last version.
 - slideshow, which automatically moves from first to last version, and possibly loops endlessly when the last version has been reached.
 
+The **shortcut keys** are: left/right arrows (previous/next version), Home/End (first/last version), digits 0-9 (go to that version), `+`/`-` (zoom in/out), Ctrl+0 (reset zoom). They are received from the whole document, but apply only while the focus is inside the component, or nowhere in particular (e.g. after clicking the rendition picture, which is not focusable); so, keys pressed in other components of the host page (e.g. arrows in a text view or list) are left to them. They are also ignored in editable fields, when another handler already handled the key, and with Alt, or with Ctrl/Cmd except Ctrl+0, so that browser and application shortcuts keep working.
+
 When navigating:
 
 - before starting the navigation, fire `versionTagChanging` with the current version tag and the next one. If there are any [hilites](#text-hilites), remove them (fading them out).
