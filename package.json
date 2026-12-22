@@ -73,10 +73,5 @@
   },
   "optionalDependencies": {
     "@rollup/rollup-win32-arm64-msvc": "^4.62.2"
-  },
-  "pnpm": {
-    "overrides": {
-      "rollup": "npm:@rollup/wasm-node"
-    }
   }
 }
