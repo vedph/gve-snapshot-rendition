@@ -27,6 +27,13 @@ import {
 } from "golden-layout";
 import { GOLDEN_LAYOUT_CSS } from "../layout/golden-layout-styles";
 import { isRenditionShortcutEvent } from "../utils/keyboard-utils";
+import {
+  getGroupEndIndex,
+  getSlideshowEndIndex,
+  isInstantTimeMode,
+  isRenditionTimeMode,
+  RenditionTimeMode,
+} from "../utils/time-mode";
 
 /**
  * Relative position for elements (hints and additional text) with respect to the RBR.
@@ -104,12 +111,16 @@ export class GveSnapshotRendition extends HTMLElement {
   private _currentVersionIndex: number = 0;
   private _autoForwardEnabled: boolean = false;
   private _autoForwardTimerId: number | null = null;
-  // When true, version navigation skips hint/text entrance animations,
-  // prolog panning animation, and the backward fade-out, applying each
+  // The time mode (see RenditionTimeMode). Unless normal, version
+  // navigation skips hint/text entrance animations, prolog panning
+  // animation, hilite fades, and the backward fade-out, applying each
   // version's final state immediately. Lets users jump to any version
   // without waiting for the (potentially many) animations/delays that
-  // would otherwise play for every operation in between.
-  private _compressedTimeMode: boolean = false;
+  // would otherwise play for every operation in between. In zero mode,
+  // the slideshow and auto-forward intervals are skipped too, jumping
+  // straight to their final version, and prolog panning happens only for
+  // the last operation rendered.
+  private _timeMode: RenditionTimeMode = "normal";
   private _renderScheduled: boolean = false;
   // Guards against re-entrant navigation: a slideshow tick (or a rapid
   // double-click/keypress) firing while a previous goToVersionIndex() call
@@ -320,7 +331,7 @@ export class GveSnapshotRendition extends HTMLElement {
           this._settings.disabledButtonIds || []
         );
         this._toolbar.setAutoForwardEnabled(this._autoForwardEnabled);
-        this._toolbar.setCompressedTimeModeEnabled(this._compressedTimeMode);
+        this._toolbar.setTimeMode(this._timeMode);
 
         // Listen for toolbar navigation events
         toolbarContainer.addEventListener("toolbar-navigate", (e: Event) => {
@@ -346,14 +357,11 @@ export class GveSnapshotRendition extends HTMLElement {
           }
         );
 
-        // Listen for toolbar compressed-time-mode events
-        toolbarContainer.addEventListener(
-          "toolbar-compressed-time",
-          (e: Event) => {
-            const customEvent = e as CustomEvent;
-            this.setCompressedTimeModeEnabled(customEvent.detail.enabled);
-          }
-        );
+        // Listen for toolbar time mode events
+        toolbarContainer.addEventListener("toolbar-time-mode", (e: Event) => {
+          const customEvent = e as CustomEvent;
+          this.setTimeMode(customEvent.detail.mode);
+        });
 
         // Listen for toolbar display events
         toolbarContainer.addEventListener("toolbar-display", (e: Event) => {
@@ -841,15 +849,20 @@ export class GveSnapshotRendition extends HTMLElement {
 
   /**
    * Process a single operation step.
+   * @param step - The step to process.
+   * @param panToView - False to never pan the view (prolog) to show what
+   * the operation renders (used in zero time mode for all the operations
+   * except the last one rendered).
    */
   private async processOperation(
-    step: ChainOperationContextStep
+    step: ChainOperationContextStep,
+    panToView = true
   ): Promise<void> {
     // Disable pan/zoom during rendering to ensure correct coordinate space
     this.disablePanZoom();
 
     try {
-      await this.processOperationInternal(step);
+      await this.processOperationInternal(step, panToView);
     } finally {
       // Always re-enable pan/zoom, even if rendering fails
       this.enablePanZoom();
@@ -860,8 +873,11 @@ export class GveSnapshotRendition extends HTMLElement {
    * Internal operation processing (called with pan/zoom disabled).
    */
   private async processOperationInternal(
-    step: ChainOperationContextStep
+    step: ChainOperationContextStep,
+    panToView = true
   ): Promise<void> {
+    // without a pan/zoom instance, renderers do not pan (prolog)
+    const panZoom = panToView ? this._panZoomInstance : undefined;
     const operation = step.operation;
     this._logger.debug(
       "GveSnapshotRendition",
@@ -923,7 +939,8 @@ export class GveSnapshotRendition extends HTMLElement {
         config.hintVars || new Map(),
         operation.id || `op${operation.run}`,
         versionTag,
-        config.hintOverrides
+        config.hintOverrides,
+        panZoom
       );
     }
 
@@ -944,10 +961,10 @@ export class GveSnapshotRendition extends HTMLElement {
         versionTag,
         refNodes,
         this._baseNodes,
-        this._panZoomInstance,
+        panZoom,
         viewportWidth,
         viewportHeight,
-        this._compressedTimeMode
+        this.isInstant()
       );
     }
 
@@ -1035,7 +1052,8 @@ export class GveSnapshotRendition extends HTMLElement {
     hintOverrides?: Map<
       string | number,
       import("../rendering/feature-resolver").HintOverrides
-    >
+    >,
+    panZoomInstance: any = this._panZoomInstance
   ): Promise<void> {
     if (!this._hintRenderer || !this._rootSvg) return;
 
@@ -1063,10 +1081,10 @@ export class GveSnapshotRendition extends HTMLElement {
         this._baseNodes,
         versionTag,
         hintOverrides,
-        this._panZoomInstance,
+        panZoomInstance,
         viewportWidth,
         viewportHeight,
-        this._compressedTimeMode
+        this.isInstant()
       );
     }
   }
@@ -1077,6 +1095,17 @@ export class GveSnapshotRendition extends HTMLElement {
    */
   private async goToVersionIndex(targetIndex: number): Promise<void> {
     if (!this._data || !this._textRenderer || !this._rootSvg) return;
+
+    // In zero time mode, auto-forward on group does not wait: moving
+    // forward to a version of a group goes straight to its last version
+    if (
+      this._timeMode === "zero" &&
+      this._autoForwardEnabled &&
+      targetIndex > this._currentVersionIndex &&
+      this._slideshowTimerId === null
+    ) {
+      targetIndex = getGroupEndIndex(this._data.steps, targetIndex);
+    }
 
     // Determine direction
     if (targetIndex === this._currentVersionIndex) {
@@ -1109,7 +1138,7 @@ export class GveSnapshotRendition extends HTMLElement {
 
       // Clear hilites before navigating
       if (this._hilites && this._hilites.hasActiveHilites()) {
-        await this._hilites.clearHilites();
+        await this._hilites.clearHilites(this.isInstant());
       }
       if (this._versionsListArea) {
         this._versionsListArea.clearHilites();
@@ -1329,13 +1358,15 @@ export class GveSnapshotRendition extends HTMLElement {
   private async navigateForward(targetIndex: number): Promise<void> {
     if (!this._data || !this._data.steps) return;
 
-    // Process each operation from current+1 to target
-    for (
-      let i = this._currentVersionIndex;
-      i < targetIndex && i < this._data.steps.length;
-      i++
-    ) {
-      await this.processOperation(this._data.steps[i]);
+    // Process each operation from current+1 to target. In zero time mode,
+    // only the last one pans the view to show what it renders: panning for
+    // the others would just be wasted, as their result is not shown.
+    const last = Math.min(targetIndex, this._data.steps.length) - 1;
+    for (let i = this._currentVersionIndex; i <= last; i++) {
+      await this.processOperation(
+        this._data.steps[i],
+        this._timeMode !== "zero" || i === last
+      );
     }
 
     this._currentVersionIndex = targetIndex;
@@ -1380,8 +1411,8 @@ export class GveSnapshotRendition extends HTMLElement {
     );
 
     // Step 1: If backwardFadeOutTime > 0, animate fadeout (skipped in
-    // compressed time mode, where elements are removed immediately)
-    if (this._settings.backwardFadeOutTime > 0 && !this._compressedTimeMode) {
+    // compressed and zero time modes, where elements are removed immediately)
+    if (this._settings.backwardFadeOutTime > 0 && !this.isInstant()) {
       const fadeOutPromises: Promise<void>[] = [];
 
       elements.forEach((el) => {
@@ -1719,6 +1750,17 @@ export class GveSnapshotRendition extends HTMLElement {
       return;
     }
 
+    // In zero time mode, the slideshow takes no time: go straight to its
+    // last version (or the first one when reversed)
+    if (this._timeMode === "zero") {
+      const reverse = this._toolbar?.getSlideshowReverse() ?? false;
+      this._logger.info("Slideshow in zero time: going to its end");
+      this.goToVersionIndex(
+        getSlideshowEndIndex(this._data.steps?.length || 0, reverse)
+      );
+      return;
+    }
+
     this._logger.info("Starting slideshow");
     if (this._toolbar) {
       this._toolbar.setSlideshowActive(true);
@@ -1919,22 +1961,63 @@ export class GveSnapshotRendition extends HTMLElement {
   }
 
   /**
-   * Toggle compressed time mode. When enabled, navigating to any version
-   * skips hint/text entrance animations, prolog panning animation, and the
-   * backward fade-out, so the target version's final state is shown right
-   * away instead of playing every intervening operation's animations.
-   * @param enabled - Whether to enable compressed time mode
+   * Set the time mode (see `RenditionTimeMode`):
+   * - `normal`: animations and intervals are played.
+   * - `compressed`: navigating to any version skips hint/text entrance
+   *   animations, prolog panning animation, hilite fades, and the backward
+   *   fade-out, so the target version's final state is shown right away
+   *   instead of playing every intervening operation's animations. The
+   *   slideshow and auto-forward still wait for their interval between
+   *   versions.
+   * - `zero`: like compressed, and the slideshow and auto-forward take no
+   *   time either: the slideshow goes straight to its last (or, reversed,
+   *   first) version, and auto-forward to the last version of the group.
+   *   Only the last operation rendered pans the view (prolog).
+   * Entering zero mode stops a running slideshow or a pending auto-forward.
+   * @param mode - The time mode; invalid values are ignored.
    */
-  public setCompressedTimeModeEnabled(enabled: boolean): void {
-    this._compressedTimeMode = enabled;
-    this._logger.info(`Compressed time mode ${enabled ? "enabled" : "disabled"}`);
+  public setTimeMode(mode: RenditionTimeMode): void {
+    if (!isRenditionTimeMode(mode)) {
+      this._logger.warn(`Invalid time mode: ${mode}`);
+      return;
+    }
+    this._timeMode = mode;
+    this._toolbar?.setTimeMode(mode);
+    if (mode === "zero") {
+      if (this._slideshowTimerId !== null) {
+        this.stopSlideshow();
+      }
+      this.stopAutoForward();
+    }
+    this._logger.info(`Time mode: ${mode}`);
   }
 
   /**
-   * Get current compressed time mode state.
+   * Get the current time mode.
+   */
+  public getTimeMode(): RenditionTimeMode {
+    return this._timeMode;
+  }
+
+  /**
+   * Toggle compressed time mode: this sets the time mode to `compressed`
+   * when enabled, else to `normal` (see `setTimeMode`).
+   * @param enabled - Whether to enable compressed time mode
+   */
+  public setCompressedTimeModeEnabled(enabled: boolean): void {
+    this.setTimeMode(enabled ? "compressed" : "normal");
+  }
+
+  /**
+   * True when animations are skipped, i.e. in compressed or zero time mode.
    */
   public getCompressedTimeModeEnabled(): boolean {
-    return this._compressedTimeMode;
+    return this.isInstant();
+  }
+
+  // true when animations are skipped
+  private isInstant(): boolean {
+    return isInstantTimeMode(this._timeMode);
   }
 
   /**
@@ -2530,6 +2613,24 @@ export class GveSnapshotRendition extends HTMLElement {
       .toolbar-btn.active:hover:not(:disabled) {
         background: var(--gve-primary-dark, var(--_gve-primary-dark));
         border-color: var(--gve-primary-dark, var(--_gve-primary-dark));
+      }
+
+      /* Time mode button: a "0" badge in zero time mode */
+      .time-mode-btn {
+        position: relative;
+      }
+
+      .time-mode-badge {
+        position: absolute;
+        top: 1px;
+        right: 3px;
+        font-size: 10px;
+        font-weight: bold;
+        line-height: 1;
+      }
+
+      .time-mode-badge[hidden] {
+        display: none;
       }
 
       /* Versions List Area — fills GL component pane */

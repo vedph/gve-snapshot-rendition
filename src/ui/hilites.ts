@@ -84,14 +84,18 @@ export class Hilites {
 
   /**
    * Clear all hilites.
+   * @param instant - True to remove them at once, without fading them out
+   * (as in compressed and zero time modes).
    */
-  async clearHilites(): Promise<void> {
+  async clearHilites(instant = false): Promise<void> {
     if (this._activeHilites.length === 0) {
       return;
     }
 
     // Animate hilites out
-    await this.animateHilitesOut();
+    if (!instant) {
+      await this.animateHilitesOut();
+    }
 
     // Remove all hilite rectangles
     this._activeHilites.forEach((rect) => rect.remove());

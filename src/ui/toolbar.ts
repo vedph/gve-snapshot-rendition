@@ -1,6 +1,19 @@
 import * as feather from "feather-icons";
 import { CharChainResult } from "../models";
 import { CustomButtonSettings } from "../settings/settings";
+import { getNextTimeMode, RenditionTimeMode } from "../utils/time-mode";
+
+/**
+ * The title (tooltip) of the time mode button in each mode.
+ */
+const TIME_MODE_TITLES: Record<RenditionTimeMode, string> = {
+  normal:
+    "Normal Time: animations and intervals are played (click for compressed time)",
+  compressed:
+    "Compressed Time: no animations, but slideshow and auto-forward keep their intervals (click for zero time)",
+  zero:
+    "Zero Time: go straight to the target version, without animations or intervals (click for normal time)",
+};
 
 /**
  * Version information for current step.
@@ -55,7 +68,7 @@ export class Toolbar {
   private _disabledButtonIds: string[] = [];
   private _slideshowReverse: boolean = false;
   private _autoForwardEnabled: boolean = false;
-  private _compressedTimeModeEnabled: boolean = false;
+  private _timeMode: RenditionTimeMode = "normal";
 
   /**
    * Get slideshow reverse state.
@@ -111,8 +124,8 @@ export class Toolbar {
           <button id="auto-forward-btn" class="toolbar-btn" title="Auto-Forward on Group: Continue through grouped operations automatically">
             <i data-feather="fast-forward"></i>
           </button>
-          <button id="compressed-time-btn" class="toolbar-btn" title="Compressed Time: jump between versions instantly, without animations or delays">
-            <i data-feather="zap"></i>
+          <button id="compressed-time-btn" class="toolbar-btn time-mode-btn" aria-pressed="false">
+            <i data-feather="zap"></i><span class="time-mode-badge" aria-hidden="true" hidden>0</span>
           </button>
         </div>
 
@@ -180,6 +193,7 @@ export class Toolbar {
 
     this.attachEventListeners();
     this.updateButtons();
+    this.updateTimeModeButton();
     this.renderCustomButtons();
 
     // Replace feather icons - must be done after elements are in DOM
@@ -231,9 +245,9 @@ export class Toolbar {
       this.dispatchAutoForwardEvent(this._autoForwardEnabled);
     });
     this.compressedTimeBtn.addEventListener("click", () => {
-      this._compressedTimeModeEnabled = !this._compressedTimeModeEnabled;
-      this.updateCompressedTimeButton();
-      this.dispatchCompressedTimeEvent(this._compressedTimeModeEnabled);
+      this._timeMode = getNextTimeMode(this._timeMode);
+      this.updateTimeModeButton();
+      this.dispatchTimeModeEvent(this._timeMode);
     });
 
     // Display buttons
@@ -502,13 +516,24 @@ export class Toolbar {
   }
 
   /**
-   * Update compressed time mode button visual state.
+   * Update the time mode button visual state: inactive in normal mode,
+   * active in compressed mode, active with a "0" badge in zero mode.
    */
-  private updateCompressedTimeButton(): void {
-    if (this._compressedTimeModeEnabled) {
-      this.compressedTimeBtn.classList.add("active");
-    } else {
-      this.compressedTimeBtn.classList.remove("active");
+  private updateTimeModeButton(): void {
+    const mode = this._timeMode;
+    this.compressedTimeBtn.classList.toggle("active", mode !== "normal");
+    this.compressedTimeBtn.classList.toggle("zero", mode === "zero");
+    this.compressedTimeBtn.title = TIME_MODE_TITLES[mode];
+    this.compressedTimeBtn.setAttribute("aria-label", `time mode: ${mode}`);
+    this.compressedTimeBtn.setAttribute(
+      "aria-pressed",
+      mode === "normal" ? "false" : "true"
+    );
+    const badge = this.compressedTimeBtn.querySelector<HTMLElement>(
+      ".time-mode-badge"
+    );
+    if (badge) {
+      badge.hidden = mode !== "zero";
     }
   }
 
@@ -578,12 +603,12 @@ export class Toolbar {
   }
 
   /**
-   * Dispatch compressed time event for parent component to handle.
+   * Dispatch the time mode event for parent component to handle.
    */
-  private dispatchCompressedTimeEvent(enabled: boolean): void {
+  private dispatchTimeModeEvent(mode: RenditionTimeMode): void {
     this.container.dispatchEvent(
-      new CustomEvent("toolbar-compressed-time", {
-        detail: { enabled },
+      new CustomEvent("toolbar-time-mode", {
+        detail: { mode },
         bubbles: true,
       })
     );
@@ -686,10 +711,10 @@ export class Toolbar {
   }
 
   /**
-   * Set compressed time mode enabled state and update button appearance.
+   * Set the time mode and update the button appearance.
    */
-  setCompressedTimeModeEnabled(enabled: boolean): void {
-    this._compressedTimeModeEnabled = enabled;
-    this.updateCompressedTimeButton();
+  setTimeMode(mode: RenditionTimeMode): void {
+    this._timeMode = mode;
+    this.updateTimeModeButton();
   }
 }

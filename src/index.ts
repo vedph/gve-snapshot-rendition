@@ -14,6 +14,14 @@ export { GveHintDesigner } from "./hint-designer/gve-hint-designer";
 // Export types
 export type { RelativePosition } from "./core/gve-snapshot-rendition";
 
+// Export time modes
+export type { RenditionTimeMode } from "./utils/time-mode";
+export {
+  RENDITION_TIME_MODES,
+  getNextTimeMode,
+  isRenditionTimeMode,
+} from "./utils/time-mode";
+
 export type {
   GveRenditionSettings,
   CustomButtonSettings,

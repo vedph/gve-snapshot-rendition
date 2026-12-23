@@ -2,6 +2,15 @@
 
 This file format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0]
+
+- 2026-12-23: ⏱️ **zero time mode**. The compressed time button of the toolbar now cycles among 3 time modes (`RenditionTimeMode`): _normal_, _compressed_ (as before: no animations), and the new _zero_ (highlighted with a `0` badge). In zero mode navigation takes no time at all, whatever triggered it (toolbar, versions list, keyboard, `versionTag`): besides skipping animations, the slideshow goes straight to its last (or, reversed, first) version, auto-forward on group goes straight to the last version of the group, and only the last operation rendered pans the view (prolog). See _Time Modes_ in `docs/rendition.md`. Details:
+  - new public methods `setTimeMode(mode)` and `getTimeMode()`. `setCompressedTimeModeEnabled(enabled)` still works (compressed or normal), and `getCompressedTimeModeEnabled()` is true in compressed and zero modes.
+  - new exports: the `RenditionTimeMode` type, `RENDITION_TIME_MODES`, `getNextTimeMode`, `isRenditionTimeMode`. The pure time mode functions are in `src/utils/time-mode.ts`, covered by tests.
+  - in compressed mode too, hilites are now removed at once when navigating, rather than faded out.
+  - the toolbar button has a tooltip and an accessible label telling the current mode, and `aria-pressed`. Its toolbar event is now `toolbar-time-mode` (internal), replacing `toolbar-compressed-time`.
+  - consumers: nothing to change.
+
 ## [2.1.1]
 
 - 2026-12-22: 🐛 **keyboard shortcuts** no longer steal keys from the host page. They were received from the whole document, ignoring only input fields, text areas, and editable content: so, arrows, Home/End, and digits pressed in other components of the page (e.g. moving the selection in a text view or list) also navigated the rendition, and their default action was prevented. Now they apply only while the focus is inside the component, or nowhere in particular (the document body, e.g. after clicking the rendition picture). Also, they ignore keys already handled (default prevented), editable fields inside the component too (including `select`), and key combinations with Alt, or with Ctrl/Cmd except Ctrl+0 (reset zoom): before, e.g. Ctrl+Home or Alt+← were captured. The check is the new pure function `isRenditionShortcutEvent` (`src/utils/keyboard-utils.ts`, covered by tests). Consumers: nothing to change.
